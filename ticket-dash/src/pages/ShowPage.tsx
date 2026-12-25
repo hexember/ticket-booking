@@ -33,7 +33,7 @@ function Show({ id }: { id: string }) {
     if (booking) await navigate('/tickets', { state: { booked: booking.id } })
   }
 
-  if (!show) return <p role="status">Loading the seat map…</p>
+  if (!show) return notice ? <p role="alert">{notice}</p> : <p role="status">Loading the seat map…</p>
 
   const chosen = state.seats.filter((s) => wanted.includes(s.id))
   return (
