@@ -1,4 +1,4 @@
-.PHONY: db build migrate migrate-down seed run run2 test sms-test
+.PHONY: db build migrate migrate-down seed run run2 test sms-test loadtest-users loadtest loadtest-check
 
 # Load .env for one command. A shell reads it, not make.
 ENV := set -a; . ./.env; set +a;
@@ -46,6 +46,24 @@ run2: .env build
 # Sends one REAL SMS, which costs money. Only Suneel runs this.
 sms-test: .env build
 	@$(ENV) bin/server sms-test "$(PHONE)"
+
+# Load test. Start "make run" in another terminal first.
+USERS ?= 10000
+VUS ?= 100
+
+# Creates test users, saves their cookies for k6, and frees the seats that
+# earlier load tests took. Refuses to run in production.
+loadtest-users: .env build
+	@$(ENV) bin/server loadtest $(USERS) loadtest/sessions.json
+
+loadtest: loadtest-users
+	@k6 run --quiet -e VUS=$(VUS) loadtest/booking.js
+	@$(MAKE) -s loadtest-check
+
+# Looks in Postgres for any seat sold twice. The sum over all bookings must
+# also match the number of different seats.
+loadtest-check: .env
+	@$(ENV) "$(PG_BIN)/psql" "$$DATABASE_URL" -v ON_ERROR_STOP=1 -f loadtest/check.sql
 
 # One package at a time: they share one test database and one Redis database.
 test: .env

@@ -62,3 +62,9 @@ Choices the plan left open, in the order they came up. Each takes the simplest o
 - **If my seats change and this page did not ask for it,** for example from another tab, the page asks the server for the current hold.
 - **The countdown is measured from when the request left,** so it can end a moment early but never late.
 - **Leaving the seat map for another page counts as closing it.** The seats are freed after 60 seconds, as in section 7.
+
+## Phase 8
+
+- **`make loadtest-users` also frees the seats earlier load tests took,** so every run starts with the same free seats. It only touches users whose made-up number starts with `+9779600`, and it runs only when `APP_ENV=development`.
+- **Every step in the load test uses a different customer,** so the per-user limits stay switched on and nobody reaches them.
+- **The report's one-off profiling build is not in the repository.** The server has no profiling endpoint.
