@@ -4,7 +4,9 @@ package testutil
 import (
 	"context"
 	"os"
+	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -79,4 +81,31 @@ func need(t testing.TB, name string) string {
 		t.Fatalf("%s is not set: run the tests with make test", name)
 	}
 	return v
+}
+
+// Inbox is an SMS provider that keeps messages instead of sending them.
+type Inbox struct {
+	Fail error // returned by Send if set
+
+	mu   sync.Mutex
+	text string
+}
+
+func (i *Inbox) Send(_ context.Context, _, text string) error {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	i.text = text
+	return i.Fail
+}
+
+// LastCode returns the code in the newest message.
+func (i *Inbox) LastCode(t testing.TB) string {
+	t.Helper()
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	code := regexp.MustCompile(`\b[0-9]{6}\b`).FindString(i.text)
+	if code == "" {
+		t.Fatalf("no code in %q", i.text)
+	}
+	return code
 }

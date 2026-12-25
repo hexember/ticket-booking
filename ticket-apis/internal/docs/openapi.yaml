@@ -8,6 +8,11 @@ servers:
 tags:
   - name: health
   - name: browsing
+  - name: login
+    description: >-
+      In development, run "send code", copy the code from the server log, then
+      run "verify code". The browser keeps the cookie, so every later request
+      is logged in.
 paths:
   /healthz:
     get:
@@ -53,6 +58,7 @@ paths:
                     description: A family waits for rain in a valley that has forgotten it.
                     duration_min: 128
                     image_url: null
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/TryAgain' }
   /api/v1/events/{id}/shows:
     get:
@@ -94,6 +100,7 @@ paths:
                         starts_at: '2026-12-26T08:15:00Z'
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/TryAgain' }
   /api/v1/shows/{id}/seats:
     get:
@@ -125,6 +132,97 @@ paths:
                   - { id: '13', section: '', row: B, number: 3, status: held }
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/auth/otp/send:
+    post:
+      tags: [login]
+      operationId: sendCode
+      summary: Send a login code by SMS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, pattern: '^\+977(96|97|98)[0-9]{8}$' }
+            example: { phone: '+9779800000000' }
+      responses:
+        '202':
+          description: >-
+            The SMS was accepted. The answer is the same whether or not the
+            number has an account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [sent] }
+              example: { status: sent }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '403': { $ref: '#/components/responses/OriginNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/auth/otp/verify:
+    post:
+      tags: [login]
+      operationId: verifyCode
+      summary: Log in with the code
+      description: Creates the account if it is new, and sets the session cookie. Five wrong tries cancel the code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { type: string }
+                code: { type: string }
+            example: { phone: '+9779800000000', code: '123456' }
+      responses:
+        '200':
+          description: Logged in.
+          headers:
+            Set-Cookie:
+              description: The session cookie. Scripts on the page cannot read it.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+              example: { id: '7', phone: '+9779800000000' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '403': { $ref: '#/components/responses/OriginNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/auth/me:
+    get:
+      tags: [login]
+      operationId: getMe
+      summary: Who am I?
+      responses:
+        '200':
+          description: The logged-in user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+              example: { id: '7', phone: '+9779800000000' }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/auth/logout:
+    post:
+      tags: [login]
+      operationId: logout
+      summary: Delete the session
+      responses:
+        '204': { description: Logged out. }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '403': { $ref: '#/components/responses/OriginNotAllowed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/TryAgain' }
 components:
   parameters:
@@ -141,6 +239,12 @@ components:
       schema: { type: string }
       example: '1'
   schemas:
+    User:
+      type: object
+      required: [id, phone]
+      properties:
+        id: { type: string }
+        phone: { type: string }
     Event:
       type: object
       required: [id, category, title, description, duration_min, image_url]
@@ -235,6 +339,31 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example:
             error: { code: invalid_request, message: The ID in the address is not valid. }
+    LoginRequired:
+      description: There is no valid session.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: login_required, message: Please log in first. }
+    OriginNotAllowed:
+      description: The request came from a site that is not in ALLOWED_ORIGINS.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: origin_not_allowed, message: Requests from this site are not allowed. }
+    TooManyRequests:
+      description: Rate limit hit.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: too_many_requests, message: Too many requests. Please wait a little and try again. }
     NotFound:
       description: Nothing has this ID.
       content:

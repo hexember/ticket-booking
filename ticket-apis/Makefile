@@ -1,4 +1,4 @@
-.PHONY: db build migrate migrate-down seed run test
+.PHONY: db build migrate migrate-down seed run test sms-test
 
 # Load .env for one command. A shell reads it, not make.
 ENV := set -a; . ./.env; set +a;
@@ -38,6 +38,10 @@ seed: .env build
 
 run: .env build
 	@$(ENV) exec bin/server
+
+# Sends one REAL SMS, which costs money. Only Suneel runs this.
+sms-test: .env build
+	@$(ENV) bin/server sms-test "$(PHONE)"
 
 # One package at a time: they share one test database and one Redis database.
 test: .env

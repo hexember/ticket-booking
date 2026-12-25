@@ -6,13 +6,16 @@ import (
 	"net/http"
 )
 
-// Codes from section 8 of the plan, then two it does not list (DECISIONS.md).
+// Codes from section 8 of the plan, then three it does not list (DECISIONS.md).
 const (
-	codeInvalidRequest = "invalid_request"
-	codeTryAgain       = "try_again"
+	codeInvalidRequest  = "invalid_request"
+	codeLoginRequired   = "login_required"
+	codeTooManyRequests = "too_many_requests"
+	codeTryAgain        = "try_again"
 
-	codeNotFound = "not_found"
-	codeInternal = "internal_error"
+	codeNotFound         = "not_found"
+	codeInternal         = "internal_error"
+	codeOriginNotAllowed = "origin_not_allowed"
 )
 
 type errorBody struct {

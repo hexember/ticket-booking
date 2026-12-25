@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 )
@@ -23,7 +25,14 @@ type Deps struct {
 	Redis       *redis.Client
 	Catalog     *catalog.Catalog
 	Log         *slog.Logger
+	RedisPrefix string
+	Auth        *auth.Service
+	Limits      Limits
 	Development bool
+	// AllowedOrigins are the sites whose pages may change things here.
+	AllowedOrigins []string
+	// TrustedProxies are our own load balancers, if there are any.
+	TrustedProxies []netip.Prefix
 }
 
 type Server struct {
@@ -49,7 +58,7 @@ func New(d Deps) *Server {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, codeNotFound, "There is nothing at this address.")
 	})
-	s.handler = s.logRequests(mux)
+	s.handler = s.logRequests(s.checkOrigin(mux))
 	return s
 }
 
@@ -59,9 +68,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.S
 func (s *Server) routes() []route {
 	return []route{
 		{"GET", "/healthz", s.health},
-		{"GET", "/api/v1/events", s.listEvents},
-		{"GET", "/api/v1/events/{id}/shows", s.listEventShows},
-		{"GET", "/api/v1/shows/{id}/seats", s.getSeats},
+		{"GET", "/api/v1/events", s.browsing(s.listEvents)},
+		{"GET", "/api/v1/events/{id}/shows", s.browsing(s.listEventShows)},
+		{"GET", "/api/v1/shows/{id}/seats", s.browsing(s.getSeats)},
+
+		{"POST", "/api/v1/auth/otp/send", s.sendCode},
+		{"POST", "/api/v1/auth/otp/verify", s.verifyCode},
+		{"GET", "/api/v1/auth/me", s.loggedIn("browse", s.Limits.Browse, s.me)},
+		{"POST", "/api/v1/auth/logout", s.loggedIn("browse", s.Limits.Browse, s.logout)},
 	}
 }
 

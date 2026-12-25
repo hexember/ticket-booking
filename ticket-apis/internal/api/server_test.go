@@ -14,10 +14,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/testutil"
 )
+
+const testOrigin = "http://localhost:5173"
 
 func testDeps(t *testing.T) Deps {
 	env := testutil.Setup(t)
@@ -26,7 +29,12 @@ func testDeps(t *testing.T) Deps {
 		Redis:       env.Redis,
 		Catalog:     catalog.New(env.Pool),
 		Log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
+		RedisPrefix: env.Prefix,
+		Auth:        auth.New(env.Pool, env.Redis, env.Prefix, "a-key-only-for-tests-0123456789ab", &testutil.Inbox{}),
+		Limits:      DefaultLimits,
 		Development: true,
+
+		AllowedOrigins: []string{testOrigin},
 	}
 }
 
