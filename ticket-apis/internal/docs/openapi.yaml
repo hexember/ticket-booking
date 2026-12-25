@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Ticket booking API
+  version: 1.0.0
+  description: Book numbered seats for any event. IDs are strings. Times are UTC in ISO 8601.
+servers:
+  - url: /
+tags:
+  - name: health
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Do Postgres and Redis both answer?
+      responses:
+        '200':
+          description: Both answered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example: { status: ok }
+        '503': { $ref: '#/components/responses/TryAgain' }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            seat_ids:
+              type: array
+              description: The seats that caused the error, if any did.
+              items: { type: string }
+  responses:
+    TryAgain:
+      description: Redis, Postgres or the SMS provider is slow or down.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: try_again, message: Something is slow right now. Please try again. }
