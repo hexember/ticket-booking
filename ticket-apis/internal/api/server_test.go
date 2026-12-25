@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +16,7 @@ import (
 	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/testutil"
 )
 
@@ -28,9 +28,10 @@ func testDeps(t *testing.T) Deps {
 		Pool:        env.Pool,
 		Redis:       env.Redis,
 		Catalog:     catalog.New(env.Pool),
-		Log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Log:         slog.New(slog.DiscardHandler),
 		RedisPrefix: env.Prefix,
 		Auth:        auth.New(env.Pool, env.Redis, env.Prefix, "a-key-only-for-tests-0123456789ab", &testutil.Inbox{}),
+		Holds:       hold.New(env.Pool, env.Redis, env.Prefix, slog.New(slog.DiscardHandler)),
 		Limits:      DefaultLimits,
 		Development: true,
 

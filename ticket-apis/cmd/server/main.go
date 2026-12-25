@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/hexember/ticket-booking/ticket-apis/internal/api"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
 )
 
 const (
@@ -96,12 +98,22 @@ func serve(ctx context.Context, cfg config, log *slog.Logger) error {
 		sms = auth.NewAakashSender(cfg.AakashURL, cfg.AakashToken)
 	}
 
+	holds := hold.New(pool, rdb, cfg.RedisPrefix, log)
+
+	// Background work stops after the last request, and before the clients
+	// close.
+	background, stopBackground := context.WithCancel(context.Background())
+	var running sync.WaitGroup
+	defer func() { stopBackground(); running.Wait() }()
+	running.Go(func() { holds.Sweep(background) })
+
 	srv := &http.Server{
 		Handler: api.New(api.Deps{
 			Pool:           pool,
 			Redis:          rdb,
 			RedisPrefix:    cfg.RedisPrefix,
 			Auth:           auth.New(pool, rdb, cfg.RedisPrefix, cfg.OTPHMACKey, sms),
+			Holds:          holds,
 			Limits:         cfg.Limits,
 			AllowedOrigins: cfg.AllowedOrigins,
 			TrustedProxies: cfg.TrustedProxies,

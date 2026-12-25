@@ -8,10 +8,12 @@ import (
 
 // Codes from section 8 of the plan, then three it does not list (DECISIONS.md).
 const (
-	codeInvalidRequest  = "invalid_request"
-	codeLoginRequired   = "login_required"
-	codeTooManyRequests = "too_many_requests"
-	codeTryAgain        = "try_again"
+	codeInvalidRequest    = "invalid_request"
+	codeLoginRequired     = "login_required"
+	codeSeatsTaken        = "seats_taken"
+	codeBookingInProgress = "booking_in_progress"
+	codeTooManyRequests   = "too_many_requests"
+	codeTryAgain          = "try_again"
 
 	codeNotFound         = "not_found"
 	codeInternal         = "internal_error"

@@ -13,6 +13,7 @@ tags:
       In development, run "send code", copy the code from the server log, then
       run "verify code". The browser keeps the cookie, so every later request
       is logged in.
+  - name: holds
 paths:
   /healthz:
     get:
@@ -224,6 +225,100 @@ paths:
         '403': { $ref: '#/components/responses/OriginNotAllowed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/shows/{id}/hold:
+    parameters:
+      - $ref: '#/components/parameters/ShowID'
+    put:
+      tags: [holds]
+      operationId: putHold
+      summary: Hold these seats, all or none
+      description: >-
+        Send the full list of seats wanted. Sending a new list swaps seats but
+        keeps the same hold and its original end time.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seat_ids]
+              properties:
+                seat_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 6
+                  uniqueItems: true
+                  items: { type: string }
+            example: { seat_ids: ['12', '13'] }
+      responses:
+        '200':
+          description: The seats are yours until expires_at.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hold' }
+              example: &hold
+                hold_id: 6f1c2f0e-8a5b-4b1e-9f57-0d5f3c1c7a11
+                seat_ids: ['12', '13']
+                expires_at: '2026-12-25T12:10:00Z'
+                server_time: '2026-12-25T12:00:00Z'
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '403': { $ref: '#/components/responses/OriginNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Someone else has one of the seats, or a booking is being confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                seats_taken:
+                  value:
+                    error: { code: seats_taken, message: 'Sorry, those just went. Please choose again.', seat_ids: ['13'] }
+                booking_in_progress:
+                  value:
+                    error: { code: booking_in_progress, message: 'Your booking is being confirmed, so its seats cannot change.' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+    get:
+      tags: [holds]
+      operationId: getHold
+      summary: My current hold on this show
+      responses:
+        '200':
+          description: The hold.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hold' }
+              example: *hold
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '404':
+          description: You hold no seats for this show.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: not_found, message: You hold no seats for this show. }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+    delete:
+      tags: [holds]
+      operationId: deleteHold
+      summary: Give the seats back now
+      responses:
+        '204': { description: 'You hold nothing for this show now, whether or not you did before.' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '403': { $ref: '#/components/responses/OriginNotAllowed' }
+        '409':
+          description: A booking is being confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: booking_in_progress, message: 'Your booking is being confirmed, so its seats cannot change.' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
 components:
   parameters:
     EventID:
@@ -245,6 +340,17 @@ components:
       properties:
         id: { type: string }
         phone: { type: string }
+    Hold:
+      type: object
+      required: [hold_id, seat_ids, expires_at, server_time]
+      properties:
+        hold_id: { type: string, format: uuid }
+        seat_ids: { type: array, items: { type: string } }
+        expires_at: { type: string, format: date-time }
+        server_time:
+          type: string
+          format: date-time
+          description: The server's clock now. Count down from expires_at minus this.
     Event:
       type: object
       required: [id, category, title, description, duration_min, image_url]

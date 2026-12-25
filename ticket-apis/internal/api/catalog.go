@@ -82,11 +82,22 @@ func (s *Server) getSeats(w http.ResponseWriter, r *http.Request, _ int64) {
 	if !ok {
 		return
 	}
+	status, err := s.Holds.SeatStatus(r.Context(), show, layout)
+	if err != nil {
+		s.unavailable(w, r, err)
+		return
+	}
 	seats := make([]seatStatus, len(layout.Seats))
 	for i, seat := range layout.Seats {
+		id := strconv.FormatInt(seat.ID, 10)
 		seats[i] = seatStatus{Seat: seat, Status: "free"}
+		if status.Booked[id] {
+			seats[i].Status = "booked"
+		} else if status.Held[id] {
+			seats[i].Status = "held"
+		}
 	}
-	writeJSON(w, http.StatusOK, seatMap{Show: show, Seats: seats})
+	writeJSON(w, http.StatusOK, seatMap{Show: show, Seq: status.Seq, Seats: seats})
 }
 
 // showAndLayout loads the show named in the path. If it cannot, it has
