@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(docker *)",
+      "Bash(brew services stop *)",
+      "Bash(brew services restart *)",
+      "Bash(brew upgrade *)",
+      "Bash(brew uninstall *)",
+      "Bash(redis-cli *FLUSHALL*)",
+      "Bash(redis-cli *flushall*)",
+      "Bash(redis-cli *shutdown*)"
+    ],
+    "ask": [
+      "Bash(dropdb *)",
+      "Bash(psql *DROP DATABASE*)",
+      "Bash(psql *drop database*)",
+      "Bash(git push *)"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+# Built programs
+/bin/
+/server
+*.exe
+
+# Go tests and profiling
+*.test
+*.out
+*.prof
+coverage.*
+
+# Go workspace
+go.work
+go.work.sum
+
+# Live-reload output
+/tmp/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Load test logins
+/loadtest/sessions.json
