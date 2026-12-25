@@ -13,6 +13,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/booking"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
@@ -29,6 +30,7 @@ type Deps struct {
 	RedisPrefix string
 	Auth        *auth.Service
 	Holds       *hold.Service
+	Bookings    *booking.Service
 	Limits      Limits
 	Development bool
 	// AllowedOrigins are the sites whose pages may change things here.
@@ -82,6 +84,9 @@ func (s *Server) routes() []route {
 		{"PUT", "/api/v1/shows/{id}/hold", s.loggedIn("hold", s.Limits.Hold, s.putHold)},
 		{"GET", "/api/v1/shows/{id}/hold", s.loggedIn("browse", s.Limits.Browse, s.getHold)},
 		{"DELETE", "/api/v1/shows/{id}/hold", s.loggedIn("hold", s.Limits.Hold, s.deleteHold)},
+
+		{"POST", "/api/v1/bookings", s.loggedIn("confirm", s.Limits.Confirm, s.postBooking)},
+		{"GET", "/api/v1/bookings", s.loggedIn("browse", s.Limits.Browse, s.listBookings)},
 	}
 }
 

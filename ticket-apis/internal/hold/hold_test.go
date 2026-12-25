@@ -99,10 +99,10 @@ func Test2000PeopleOneWinner(t *testing.T) {
 // Phase 4 "done when": an expired hold frees its seats within two seconds.
 func TestExpiredHoldIsFreedAndAnnounced(t *testing.T) {
 	f := setup(t)
-	f.ttl = 500 * time.Millisecond
+	f.TTL = 500 * time.Millisecond
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	go f.Sweep(ctx)
+	go f.Sweep(ctx, func(context.Context, string) (bool, error) { return false, nil })
 
 	sub := f.env.Redis.Subscribe(t.Context(), f.prefix+"show:1")
 	defer sub.Close()
@@ -145,7 +145,7 @@ func TestSwappingSeatsKeepsTheHoldAndItsEnd(t *testing.T) {
 	if second.ID != first.ID || !second.ExpiresAt.Equal(first.ExpiresAt) {
 		t.Fatalf("first %+v, second %+v", first, second)
 	}
-	if left := first.ExpiresAt.Sub(first.ServerTime); left > TTL || left < TTL-time.Second {
+	if left := first.ExpiresAt.Sub(first.ServerTime); left > defaultTTL || left < defaultTTL-time.Second {
 		t.Fatalf("a new hold lasts %v", left)
 	}
 	if st := f.status(t); len(st.Held) != 2 || st.Held[f.seats(1)[0]] {
