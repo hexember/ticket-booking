@@ -18,6 +18,7 @@ import (
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/live"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/testutil"
 )
 
@@ -28,6 +29,8 @@ func testDeps(t *testing.T) Deps {
 	log := slog.New(slog.DiscardHandler)
 	cat := catalog.New(env.Pool)
 	holds := hold.New(env.Pool, env.Redis, env.Prefix, log)
+	hub := live.NewHub(env.Redis, env.Prefix, log)
+	t.Cleanup(hub.Close)
 	return Deps{
 		Pool:        env.Pool,
 		Redis:       env.Redis,
@@ -37,6 +40,7 @@ func testDeps(t *testing.T) Deps {
 		Auth:        auth.New(env.Pool, env.Redis, env.Prefix, "a-key-only-for-tests-0123456789ab", &testutil.Inbox{}),
 		Holds:       holds,
 		Bookings:    booking.New(env.Pool, holds, cat, log),
+		Live:        hub,
 		Limits:      DefaultLimits,
 		Development: true,
 

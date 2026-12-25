@@ -17,6 +17,7 @@ import (
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/live"
 )
 
 const readTimeout = time.Second
@@ -31,6 +32,7 @@ type Deps struct {
 	Auth        *auth.Service
 	Holds       *hold.Service
 	Bookings    *booking.Service
+	Live        *live.Hub
 	Limits      Limits
 	Development bool
 	// AllowedOrigins are the sites whose pages may change things here.
@@ -56,6 +58,8 @@ func New(d Deps) *Server {
 	for _, rt := range s.routes() {
 		mux.Handle(rt.method+" "+rt.path, rt.handler)
 	}
+	// Not in routes, because Swagger cannot try a WebSocket.
+	mux.Handle("GET /api/v1/shows/{id}/live", s.browsing(s.live))
 	if d.Development {
 		docs.Register(mux)
 	}
