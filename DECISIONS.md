@@ -11,3 +11,10 @@ Choices the plan left open, in the order they came up. Each takes the simplest o
 - **`internal/testutil`** is an extra folder. It connects tests to the test databases and refuses any others.
 - **Error codes the plan does not list:** 404 `not_found` for an unknown address or ID, and 500 `internal_error` for a crash in a handler. Postgres and Redis failures are always 503 `try_again`.
 - **Request logs leave out the query string and IP address.**
+
+## Phase 2
+
+- **Shows that have started are not listed.** `GET /events/{id}/shows` returns only shows still to come.
+- **The seat map carries the show's details** (event, venue, layout and time), so a page can be drawn from one answer.
+- **The seed starts tomorrow**, in the venue's own time zone, so all seven days are always bookable. Running it again adds only what is missing. It refuses to run in production.
+- **Unknown IDs are never cached**, so a new show can be opened at once if someone has its address.

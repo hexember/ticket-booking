@@ -7,6 +7,7 @@ servers:
   - url: /
 tags:
   - name: health
+  - name: browsing
 paths:
   /healthz:
     get:
@@ -21,8 +22,192 @@ paths:
               schema: { $ref: '#/components/schemas/Health' }
               example: { status: ok }
         '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/events:
+    get:
+      tags: [browsing]
+      operationId: listEvents
+      summary: List events
+      parameters:
+        - name: category
+          in: query
+          description: Only events with this category. Leave out for all of them.
+          schema: { type: string }
+          example: film
+      responses:
+        '200':
+          description: Events, by title.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: '#/components/schemas/Event' }
+              example:
+                events:
+                  - id: '1'
+                    category: film
+                    title: The Last Monsoon
+                    description: A family waits for rain in a valley that has forgotten it.
+                    duration_min: 128
+                    image_url: null
+        '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/events/{id}/shows:
+    get:
+      tags: [browsing]
+      operationId: listEventShows
+      summary: List the venues and upcoming show times of one event
+      parameters:
+        - $ref: '#/components/parameters/EventID'
+        - name: city
+          in: query
+          description: Only venues in this city.
+          schema: { type: string }
+          example: Kathmandu
+        - name: date
+          in: query
+          description: Only shows on this day, local to the venue.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Venues that have shows, each with its shows by time.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [venues]
+                properties:
+                  venues:
+                    type: array
+                    items: { $ref: '#/components/schemas/VenueShows' }
+              example:
+                venues:
+                  - id: '1'
+                    name: Himal Cinema
+                    city: Kathmandu
+                    timezone: Asia/Kathmandu
+                    shows:
+                      - id: '1'
+                        layout_name: Screen 1
+                        starts_at: '2026-12-26T08:15:00Z'
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/shows/{id}/seats:
+    get:
+      tags: [browsing]
+      operationId: getSeats
+      summary: The seat map of one show
+      parameters:
+        - $ref: '#/components/parameters/ShowID'
+      responses:
+        '200':
+          description: Every seat and its status at one moment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SeatMap' }
+              example:
+                show:
+                  id: '1'
+                  event_id: '1'
+                  event_title: The Last Monsoon
+                  venue_id: '1'
+                  venue_name: Himal Cinema
+                  city: Kathmandu
+                  timezone: Asia/Kathmandu
+                  layout_name: Screen 1
+                  starts_at: '2026-12-26T08:15:00Z'
+                seq: 41
+                seats:
+                  - { id: '12', section: '', row: B, number: 2, status: free }
+                  - { id: '13', section: '', row: B, number: 3, status: held }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/TryAgain' }
 components:
+  parameters:
+    EventID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+      example: '1'
+    ShowID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+      example: '1'
   schemas:
+    Event:
+      type: object
+      required: [id, category, title, description, duration_min, image_url]
+      properties:
+        id: { type: string }
+        category: { type: string, description: 'A label for filtering, such as film, play, concert or sport.' }
+        title: { type: string }
+        description: { type: string }
+        duration_min: { type: integer, nullable: true }
+        image_url: { type: string, nullable: true }
+    VenueShows:
+      type: object
+      required: [id, name, city, timezone, shows]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        city: { type: string }
+        timezone: { type: string }
+        shows:
+          type: array
+          items:
+            type: object
+            required: [id, layout_name, starts_at]
+            properties:
+              id: { type: string }
+              layout_name: { type: string }
+              starts_at: { type: string, format: date-time }
+    Show:
+      type: object
+      required: [id, event_id, event_title, venue_id, venue_name, city, timezone, layout_name, starts_at]
+      properties:
+        id: { type: string }
+        event_id: { type: string }
+        event_title: { type: string }
+        venue_id: { type: string }
+        venue_name: { type: string }
+        city: { type: string }
+        timezone: { type: string }
+        layout_name: { type: string }
+        starts_at: { type: string, format: date-time }
+    Seat:
+      type: object
+      required: [id, section, row, number]
+      properties:
+        id: { type: string }
+        section: { type: string, description: Empty if the layout has no sections. }
+        row: { type: string }
+        number: { type: integer }
+    SeatWithStatus:
+      allOf:
+        - $ref: '#/components/schemas/Seat'
+        - type: object
+          required: [status]
+          properties:
+            status: { type: string, enum: [free, held, booked] }
+    SeatMap:
+      type: object
+      required: [show, seq, seats]
+      properties:
+        show: { $ref: '#/components/schemas/Show' }
+        seq:
+          type: integer
+          format: int64
+          description: The number of the last change this map includes.
+        seats:
+          type: array
+          items: { $ref: '#/components/schemas/SeatWithStatus' }
     Health:
       type: object
       required: [status]
@@ -43,6 +228,20 @@ components:
               description: The seats that caused the error, if any did.
               items: { type: string }
   responses:
+    InvalidRequest:
+      description: The request is not valid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: invalid_request, message: The ID in the address is not valid. }
+    NotFound:
+      description: Nothing has this ID.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: not_found, message: There is no such show. }
     TryAgain:
       description: Redis, Postgres or the SMS provider is slow or down.
       content:

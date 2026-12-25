@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 )
 
@@ -20,6 +21,7 @@ const readTimeout = time.Second
 type Deps struct {
 	Pool        *pgxpool.Pool
 	Redis       *redis.Client
+	Catalog     *catalog.Catalog
 	Log         *slog.Logger
 	Development bool
 }
@@ -57,6 +59,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.S
 func (s *Server) routes() []route {
 	return []route{
 		{"GET", "/healthz", s.health},
+		{"GET", "/api/v1/events", s.listEvents},
+		{"GET", "/api/v1/events/{id}/shows", s.listEventShows},
+		{"GET", "/api/v1/shows/{id}/seats", s.getSeats},
 	}
 }
 
