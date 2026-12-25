@@ -62,6 +62,8 @@ export type Action =
   | { type: 'socketOpened' }
   | { type: 'socketClosed' }
   | { type: 'mapLoaded'; map: SeatMap }
+  | { type: 'mapReadWithoutSocket'; map: SeatMap }
+  | { type: 'mapFailed'; notice: string }
   | { type: 'message'; message: LiveMessage }
   | { type: 'seatTapped'; seatId: string }
   | { type: 'holdRead'; hold: Hold | null; version: number }
@@ -126,9 +128,19 @@ export function reducer(state: State, action: Action): State {
     case 'mapLoaded': {
       const { show, seq, seats } = action.map
       const status = Object.fromEntries(seats.map((s) => [s.id, s.status]))
-      const base = { ...state, show, seq, seats, status, live: true, queue: [], gap: false }
+      const base = { ...state, show, seq, seats, status, live: true, queue: [], gap: false, notice: state.show ? state.notice : null }
       return state.queue.reduce(applyMessage, base)
     }
+
+    case 'mapReadWithoutSocket': {
+      // Good enough to choose from. The server still decides every hold.
+      if (state.live) return state
+      const { show, seq, seats } = action.map
+      return { ...state, show, seq, seats, status: Object.fromEntries(seats.map((s) => [s.id, s.status])), notice: state.show ? state.notice : null }
+    }
+
+    case 'mapFailed':
+      return state.show ? state : { ...state, notice: action.notice }
 
     case 'message':
       return state.live ? applyMessage(state, action.message) : { ...state, queue: [...state.queue, action.message] }
@@ -162,18 +174,25 @@ export function reducer(state: State, action: Action): State {
       return { ...state, holdStale: false }
 
     case 'holdStarted':
-      return { ...state, holdInFlight: true, holdVersion: state.holdVersion + 1 }
+      return { ...state, holdInFlight: true, holdStale: false, holdVersion: state.holdVersion + 1 }
 
-    case 'holdAnswered':
+    case 'holdAnswered': {
       // wanted stays: if the user tapped on meanwhile, a new request follows.
-      return { ...withHold(state, action.hold), holdInFlight: false }
+      const next = { ...withHold(state, action.hold), holdInFlight: false }
+      if (state.live) return next // a message brings the change, in order
+      const status = { ...state.status }
+      for (const id of heldSeats(state)) status[id] = 'free'
+      for (const id of heldSeats(next)) status[id] = 'held'
+      return { ...next, status }
+    }
 
     case 'holdRefused':
-      // The server kept whatever I had before, so go back to that.
+      // The server kept whatever I had before, so go back to that. Ask, in
+      // case another tab changed it while this request was on its way.
       return {
         ...state,
         holdInFlight: false,
-        holdStale: action.unsure,
+        holdStale: action.unsure || state.hold !== null,
         wanted: heldSeats(state),
         notice: action.notice,
       }

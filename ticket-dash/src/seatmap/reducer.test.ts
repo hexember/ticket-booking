@@ -65,6 +65,19 @@ describe('never show a wrong map', () => {
     expect(viewOf(s, '11')).toBe('booked')
   })
 
+  it('shows a map without the socket, but never over a live one', () => {
+    const offline = run(initialState, { type: 'mapReadWithoutSocket', map: map(3, { '11': 'booked' }) })
+    expect(viewOf(offline, '11')).toBe('booked')
+    expect(offline.live).toBe(false)
+    expect(run(live, { type: 'mapReadWithoutSocket', map: map(3, { '11': 'booked' }) })).toEqual(live)
+  })
+
+  it('says why there is no map, and forgets that once there is one', () => {
+    const failed = run(initialState, { type: 'mapFailed', notice: 'There is no such show.' })
+    expect(failed.notice).toMatch(/no such show/)
+    expect(run(failed, { type: 'socketOpened' }, { type: 'mapLoaded', map: map(1) }).notice).toBeNull()
+  })
+
   it('applies one message with seats held and released', () => {
     const s = run(live, message({ seq: 6, held: ['11', '12'] }), message({ seq: 7, held: ['12', '13'], released: ['11'] }))
     expect(['11', '12', '13'].map((id) => viewOf(s, id))).toEqual(['free', 'held', 'held'])
@@ -116,6 +129,17 @@ describe('picking seats', () => {
     expect(viewOf(s, '12')).toBe('mine')
     expect(s.notice).toBe('Sorry')
     expect(needsHoldRequest(s)).toBe(false)
+  })
+
+  it('checks what I hold after a refusal, in case another tab changed it', () => {
+    const refused: Action = { type: 'holdRefused', notice: 'Sorry', unsure: false }
+    expect(run(holding, tap('13'), { type: 'holdStarted' }, refused).holdStale).toBe(true)
+    expect(run(live, tap('13'), { type: 'holdStarted' }, refused).holdStale).toBe(false)
+  })
+
+  it('shows a seat I gave back as free even without the socket', () => {
+    const s = run(holding, { type: 'mapLoaded', map: map(6, { '12': 'held' }) }, { type: 'socketClosed' }, tap('12'), { type: 'holdStarted' }, { type: 'holdAnswered', hold: null })
+    expect(viewOf(s, '12')).toBe('free')
   })
 
   it('remembers tapped seats through login', () => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import { ApiError, type Booking, createBooking, getHold, getSeats, putHold } from '../api/client'
+import { ApiError, type Booking, createBooking, getHold, getSeats, putHold, type SeatMap } from '../api/client'
 import { type LiveConnection, watchShow } from '../api/live'
 import { useAuth } from '../components/auth'
 import { heldSeats, initialState, needsHoldRequest, reducer } from './reducer'
@@ -33,6 +33,7 @@ export function useSeatMap(showId: string) {
         if (signal?.aborted) return
         if (statusOf(error) === 401) setUser(null)
         dispatch({ type: 'holdReadFailed' })
+        throw error
       }
     },
     [showId, userId, setUser],
@@ -42,18 +43,25 @@ export function useSeatMap(showId: string) {
   // cookie and learns whose hold this is.
   useEffect(() => {
     if (userId === undefined) return
+    const load = async (signal: AbortSignal, show: (map: SeatMap) => void) => {
+      const map = await getSeats(showId, signal)
+      if (signal.aborted) return
+      show(map)
+      await readHold(signal)
+    }
     const live = watchShow(showId, {
       onOpen: (signal) => {
         dispatch({ type: 'socketOpened' }) // from here on, messages are queued
-        getSeats(showId, signal).then(
-          (map) => {
-            if (signal.aborted) return
-            live.healthy()
-            dispatch({ type: 'mapLoaded', map })
-            void readHold(signal)
-          },
+        load(signal, (map) => dispatch({ type: 'mapLoaded', map })).then(
+          () => signal.aborted || live.healthy(),
           () => signal.aborted || live.restart(),
         )
+      },
+      // Without the socket the map can look old, but booking still works.
+      onRefused: (signal) => {
+        load(signal, (map) => dispatch({ type: 'mapReadWithoutSocket', map })).catch((error: unknown) => {
+          if (!signal.aborted) dispatch({ type: 'mapFailed', notice: messageOf(error) })
+        })
       },
       onMessage: (message) => dispatch({ type: 'message', message }),
       onClose: () => dispatch({ type: 'socketClosed' }),
@@ -68,7 +76,7 @@ export function useSeatMap(showId: string) {
   }, [state.gap])
 
   useEffect(() => {
-    if (state.holdStale) void readHold()
+    if (state.holdStale) readHold().catch(() => {}) // the countdown and the next request put it right
   }, [state.holdStale, readHold])
 
   // Logged out here or in another tab. Seats tapped by a guest are kept.

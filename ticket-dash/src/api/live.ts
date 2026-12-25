@@ -18,13 +18,15 @@ type Handlers = {
   /** Fetch the map now. The signal ends when this socket does. */
   onOpen: (signal: AbortSignal) => void
   onMessage: (message: LiveMessage) => void
+  /** The socket would not open at all. The rest of the API may still work. */
+  onRefused: (signal: AbortSignal) => void
   onClose: () => void
 }
 
 export type LiveConnection = {
   /** Drop this socket and start again from the beginning. */
   restart: () => void
-  /** The map is loaded, so the next failure starts with a short wait. */
+  /** Map and hold are loaded, so the next failure starts with a short wait. */
   healthy: () => void
   stop: () => void
 }
@@ -39,13 +41,25 @@ export function watchShow(showId: string, handlers: Handlers): LiveConnection {
 
   function open() {
     clearTimeout(timer)
+    life.abort()
     const mine = new WebSocket(url)
     socket = mine
     life = new AbortController()
     const { signal } = life
-    mine.onopen = () => socket === mine && handlers.onOpen(signal)
+    let opened = false
+    mine.onopen = () => {
+      opened = true
+      if (socket === mine) handlers.onOpen(signal)
+    }
     mine.onmessage = (event) => socket === mine && handlers.onMessage(JSON.parse(event.data as string) as LiveMessage)
-    mine.onclose = () => socket === mine && retry()
+    mine.onclose = () => {
+      if (socket !== mine) return
+      retry()
+      if (!opened) {
+        life = new AbortController() // ends when the next try begins
+        handlers.onRefused(life.signal)
+      }
+    }
   }
 
   function drop() {
