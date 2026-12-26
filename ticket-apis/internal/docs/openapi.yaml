@@ -14,6 +14,7 @@ tags:
       run "verify code". The browser keeps the cookie, so every later request
       is logged in.
   - name: holds
+  - name: bookings
 paths:
   /healthz:
     get:
@@ -319,6 +320,107 @@ paths:
                 error: { code: booking_in_progress, message: 'Your booking is being confirmed, so its seats cannot change.' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/TryAgain' }
+  /api/v1/bookings:
+    post:
+      tags: [bookings]
+      operationId: createBooking
+      summary: Turn my hold into a booking
+      description: >-
+        Safe to repeat. Make one Idempotency-Key per hold and send it again on
+        every retry, above all after a 503.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+          example: 0b8f6a52-3c55-4c0e-8a41-2f4f8a1f9d10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hold_id]
+              properties:
+                hold_id: { type: string, format: uuid }
+            example: { hold_id: 6f1c2f0e-8a5b-4b1e-9f57-0d5f3c1c7a11 }
+      responses:
+        '201':
+          description: Booked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+              example: &booking
+                id: '3'
+                hold_id: 6f1c2f0e-8a5b-4b1e-9f57-0d5f3c1c7a11
+                created_at: '2026-12-25T12:04:00Z'
+                show:
+                  id: '1'
+                  event_id: '1'
+                  event_title: The Last Monsoon
+                  venue_id: '1'
+                  venue_name: Himal Cinema
+                  city: Kathmandu
+                  timezone: Asia/Kathmandu
+                  layout_name: Screen 1
+                  starts_at: '2026-12-26T08:15:00Z'
+                seats:
+                  - { id: '12', section: '', row: B, number: 2 }
+                  - { id: '13', section: '', row: B, number: 3 }
+        '200':
+          description: This hold was already booked. Here is that booking.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+              example: *booking
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '403': { $ref: '#/components/responses/OriginNotAllowed' }
+        '409':
+          description: Someone else has one of the seats.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: seats_taken, message: 'Sorry, those just went. Please choose again.', seat_ids: ['13'] }
+        '410':
+          description: The timer ran out.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: hold_expired, message: 'Your time ran out, so the seats were given back.' }
+        '422':
+          description: The Idempotency-Key was used for a different hold.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: { code: key_reused, message: This Idempotency-Key was already used for a different hold. }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+    get:
+      tags: [bookings]
+      operationId: listBookings
+      summary: My tickets, newest first
+      responses:
+        '200':
+          description: Every booking I made.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bookings]
+                properties:
+                  bookings:
+                    type: array
+                    items: { $ref: '#/components/schemas/Booking' }
+              example:
+                bookings:
+                  - *booking
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/TryAgain' }
 components:
   parameters:
     EventID:
@@ -351,6 +453,17 @@ components:
           type: string
           format: date-time
           description: The server's clock now. Count down from expires_at minus this.
+    Booking:
+      type: object
+      required: [id, hold_id, created_at, show, seats]
+      properties:
+        id: { type: string }
+        hold_id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        show: { $ref: '#/components/schemas/Show' }
+        seats:
+          type: array
+          items: { $ref: '#/components/schemas/Seat' }
     Event:
       type: object
       required: [id, category, title, description, duration_min, image_url]

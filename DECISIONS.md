@@ -37,3 +37,10 @@ Choices the plan left open, in the order they came up. Each takes the simplest o
 - **Shows more than a day old get a one-minute expiry** for their booked list, so their seat map still opens.
 - **`server_time` comes from the Redis clock,** the same clock that set `expires_at`.
 - **When a show is missing from Redis,** requests on one Go server share a single Postgres query.
+
+## Phase 5
+
+- **A new booking is 201. The same booking returned again is 200.**
+- **One extra look in Postgres.** If `confirm_begin` says `EXPIRED`, the server looks for the booking once more before answering 410. Without this, a request that ran beside its twin could be told "expired" just after the twin had booked.
+- **Confirming carries on if the browser disconnects.** Each step keeps its own time limit.
+- **A booking whose `confirm_finish` fails is still a success.** Postgres has it, and the sweeper updates Redis.

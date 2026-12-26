@@ -23,8 +23,10 @@ import (
 )
 
 const (
-	TTL      = 10 * time.Minute
 	MaxSeats = 6
+
+	defaultTTL   = 10 * time.Minute
+	defaultGrace = 30 * time.Second
 
 	callTimeout = time.Second
 	// noSeat keeps an empty booked list alive, so it has its expiry from the
@@ -35,6 +37,7 @@ const (
 var (
 	ErrNoHold     = errors.New("no hold")
 	ErrConfirming = errors.New("a booking is being confirmed")
+	ErrExpired    = errors.New("the hold has expired")
 
 	//go:embed hold.lua
 	holdLua string
@@ -46,12 +49,19 @@ var (
 	seatmapLua string
 	//go:embed sweep.lua
 	sweepLua string
+	//go:embed confirm_begin.lua
+	confirmBeginLua string
+	//go:embed confirm_finish.lua
+	confirmFinishLua string
 
 	holdScript    = redis.NewScript(holdLua)
 	releaseScript = redis.NewScript(releaseLua)
 	currentScript = redis.NewScript(currentLua)
 	seatmapScript = redis.NewScript(seatmapLua)
 	sweepScript   = redis.NewScript(sweepLua)
+
+	confirmBeginScript  = redis.NewScript(confirmBeginLua)
+	confirmFinishScript = redis.NewScript(confirmFinishLua)
 )
 
 // TakenError lists the seats someone else already has.
@@ -75,11 +85,13 @@ type SeatStatus struct {
 }
 
 type Service struct {
+	TTL   time.Duration // how long a new hold lasts
+	Grace time.Duration // the least time left once confirming begins
+
 	pool   *pgxpool.Pool
 	rdb    *redis.Client
 	prefix string
 	log    *slog.Logger
-	ttl    time.Duration
 
 	mu      sync.Mutex
 	loading map[int64]*bookedLoad
@@ -93,13 +105,16 @@ type bookedLoad struct {
 }
 
 func New(pool *pgxpool.Pool, rdb *redis.Client, prefix string, log *slog.Logger) *Service {
-	return &Service{pool: pool, rdb: rdb, prefix: prefix, log: log, ttl: TTL, loading: map[int64]*bookedLoad{}}
+	return &Service{
+		TTL: defaultTTL, Grace: defaultGrace,
+		pool: pool, rdb: rdb, prefix: prefix, log: log, loading: map[int64]*bookedLoad{},
+	}
 }
 
 // Hold takes exactly these seats for the user, or none of them. Calling it
 // again swaps seats but keeps the hold and its original end time.
 func (s *Service) Hold(ctx context.Context, show catalog.Show, userID int64, seatIDs []string) (Hold, error) {
-	args := []any{show.ID, userID, uuid.NewString(), s.ttl.Milliseconds()}
+	args := []any{show.ID, userID, uuid.NewString(), s.TTL.Milliseconds()}
 	for _, id := range seatIDs {
 		args = append(args, id)
 	}

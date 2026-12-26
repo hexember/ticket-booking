@@ -14,6 +14,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/booking"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
@@ -24,14 +25,18 @@ const testOrigin = "http://localhost:5173"
 
 func testDeps(t *testing.T) Deps {
 	env := testutil.Setup(t)
+	log := slog.New(slog.DiscardHandler)
+	cat := catalog.New(env.Pool)
+	holds := hold.New(env.Pool, env.Redis, env.Prefix, log)
 	return Deps{
 		Pool:        env.Pool,
 		Redis:       env.Redis,
-		Catalog:     catalog.New(env.Pool),
-		Log:         slog.New(slog.DiscardHandler),
+		Catalog:     cat,
+		Log:         log,
 		RedisPrefix: env.Prefix,
 		Auth:        auth.New(env.Pool, env.Redis, env.Prefix, "a-key-only-for-tests-0123456789ab", &testutil.Inbox{}),
-		Holds:       hold.New(env.Pool, env.Redis, env.Prefix, slog.New(slog.DiscardHandler)),
+		Holds:       holds,
+		Bookings:    booking.New(env.Pool, holds, cat, log),
 		Limits:      DefaultLimits,
 		Development: true,
 

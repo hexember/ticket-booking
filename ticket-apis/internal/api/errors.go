@@ -12,6 +12,8 @@ const (
 	codeLoginRequired     = "login_required"
 	codeSeatsTaken        = "seats_taken"
 	codeBookingInProgress = "booking_in_progress"
+	codeHoldExpired       = "hold_expired"
+	codeKeyReused         = "key_reused"
 	codeTooManyRequests   = "too_many_requests"
 	codeTryAgain          = "try_again"
 
