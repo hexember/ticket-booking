@@ -52,3 +52,14 @@ Choices the plan left open, in the order they came up. Each takes the simplest o
 - **If the Redis subscription breaks,** the server closes that show's sockets, because messages may be lost. The pages reconnect and fetch the map again.
 - **A user's connection is announced again every 20 minutes,** because `presence.lua` forgets connections after an hour.
 - **`GET /shows/{id}/live` counts towards the browsing limit.**
+
+## Phase 7
+
+- **The type generator runs with its own TypeScript 5.** `openapi-typescript` does not support the current TypeScript 7, so `npm run types` runs a pinned generator beside it. The app itself uses TypeScript 7. Run it after every change to `openapi.yaml`.
+- **The login dialog is not modal,** so a guest can tap seat 12, see the dialog, and still tap seat 13 before logging in.
+- **If a hold is refused, the page goes back to the seats the user really holds.** It does not quietly try again with fewer seats.
+- **If the socket cannot open at all,** the page still loads the map over HTTPS and booking works. It says the map may be out of date.
+- **The socket is opened again** when the browser comes back online, or after more than 20 seconds in the background. A lost network does not close a socket by itself.
+- **If my seats change and this page did not ask for it,** for example from another tab, the page asks the server for the current hold.
+- **The countdown is measured from when the request left,** so it can end a moment early but never late.
+- **Leaving the seat map for another page counts as closing it.** The seats are freed after 60 seconds, as in section 7.
