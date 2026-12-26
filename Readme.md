@@ -29,6 +29,44 @@ Redis                              Postgres
 holds, sessions, limits            bookings: the truth
 ```
 
+## Run it locally
+
+You need Go 1.27 or later, Node.js 22.12 or later, and Postgres 17 and Redis, both already running on this machine.
+
+**First time only.** In `ticket-apis/`, create the databases and tables and add sample events:
+
+```bash
+cd ticket-apis
+make db
+make migrate
+make seed
+```
+
+This also creates `ticket-apis/.env` from `.env.example`. The defaults work as they are. After pulling new changes, run `make migrate` again.
+
+**Every time.** Use two terminals, both starting from the main folder.
+
+Terminal 1, the backend on port 8080:
+
+```bash
+cd ticket-apis
+make run
+```
+
+Terminal 2, the frontend on port 5173:
+
+```bash
+cd ticket-dash
+npm install
+npm run dev
+```
+
+Then open <http://localhost:5173>. The API page is at <http://localhost:8080/docs>.
+
+To log in, enter any phone number in the form `98XXXXXXXX`. With the default settings no SMS is sent: the login code is printed in the backend's terminal.
+
+Press `Ctrl+C` in each terminal to stop.
+
 ## What is in each folder
 
 | Folder or file | What it contains |
