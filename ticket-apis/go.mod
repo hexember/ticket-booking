@@ -3,6 +3,7 @@ module github.com/hexember/ticket-booking/ticket-apis
 go 1.27.1
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/google/uuid v1.6.0

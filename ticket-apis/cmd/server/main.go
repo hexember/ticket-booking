@@ -27,6 +27,7 @@ import (
 	"github.com/hexember/ticket-booking/ticket-apis/internal/booking"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/live"
 )
 
 const (
@@ -110,6 +111,9 @@ func serve(ctx context.Context, cfg config, log *slog.Logger) error {
 	defer func() { stopBackground(); running.Wait() }()
 	running.Go(func() { holds.Sweep(background, bookings.Exists) })
 
+	hub := live.NewHub(rdb, cfg.RedisPrefix, log)
+	defer hub.Close() // Shutdown does not know about WebSockets
+
 	srv := &http.Server{
 		Handler: api.New(api.Deps{
 			Pool:           pool,
@@ -117,6 +121,7 @@ func serve(ctx context.Context, cfg config, log *slog.Logger) error {
 			RedisPrefix:    cfg.RedisPrefix,
 			Auth:           auth.New(pool, rdb, cfg.RedisPrefix, cfg.OTPHMACKey, sms),
 			Holds:          holds,
+			Live:           hub,
 			Limits:         cfg.Limits,
 			AllowedOrigins: cfg.AllowedOrigins,
 			TrustedProxies: cfg.TrustedProxies,

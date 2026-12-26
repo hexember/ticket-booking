@@ -1,0 +1,42 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.panel {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 0.75rem;
+  align-self: start;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.notice {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--danger);
+}
+
+.time {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 52rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+
+  .page > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .panel {
+    top: 1rem;
+    bottom: auto;
+  }
+}
