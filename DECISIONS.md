@@ -44,3 +44,11 @@ Choices the plan left open, in the order they came up. Each takes the simplest o
 - **One extra look in Postgres.** If `confirm_begin` says `EXPIRED`, the server looks for the booking once more before answering 410. Without this, a request that ran beside its twin could be told "expired" just after the twin had booked.
 - **Confirming carries on if the browser disconnects.** Each step keeps its own time limit.
 - **A booking whose `confirm_finish` fails is still a success.** Postgres has it, and the sweeper updates Redis.
+
+## Phase 6
+
+- **The page's messages are the plain words `hidden` and `leaving`.** After `leaving` the server closes the socket itself.
+- **The socket opens only after Redis confirms the subscription.** A change can then never fall between opening the socket and fetching the map.
+- **If the Redis subscription breaks,** the server closes that show's sockets, because messages may be lost. The pages reconnect and fetch the map again.
+- **A user's connection is announced again every 20 minutes,** because `presence.lua` forgets connections after an hour.
+- **`GET /shows/{id}/live` counts towards the browsing limit.**

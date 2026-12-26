@@ -1,4 +1,4 @@
-.PHONY: db build migrate migrate-down seed run test sms-test
+.PHONY: db build migrate migrate-down seed run run2 test sms-test
 
 # Load .env for one command. A shell reads it, not make.
 ENV := set -a; . ./.env; set +a;
@@ -38,6 +38,10 @@ seed: .env build
 
 run: .env build
 	@$(ENV) exec bin/server
+
+# A second Go server on port 8081, next to "make run".
+run2: .env build
+	@$(ENV) HTTP_ADDR=:8081 exec bin/server
 
 # Sends one REAL SMS, which costs money. Only Suneel runs this.
 sms-test: .env build
