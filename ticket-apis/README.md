@@ -9,7 +9,7 @@ All backend code for the ticket booking system goes in this folder.
 - The Go server: HTTP endpoints, login, seat holds, bookings and the live WebSocket
 - Postgres migrations and seed data
 - Redis scripts (`.lua` files)
-- Backend tests and the k6 load test
+- Backend tests
 - `go.mod`, `Makefile` and `.env.example`
 
 Section 4 of the plan lists the exact folders.
@@ -27,4 +27,4 @@ Section 4 of the plan lists the exact folders.
 - If you change an endpoint, update `internal/docs/openapi.yaml` and section 8 of the plan in the same change.
 - With the server running, try the API in a browser at `http://localhost:8080/docs`.
 
-Build phases: 1 to 6, then 8.
+Build phases: 1 to 6.

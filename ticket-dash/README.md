@@ -27,4 +27,4 @@ Section 4 of the plan lists the exact folders.
 - The server decides who gets a seat. Never show a seat as yours until the server says yes.
 - If the API is missing something, change it in `../ticket-apis`. Do not work around it here.
 
-Build phase: 7. Leave this folder alone until phases 1 to 6 are done.
+Build phase: 7.
