@@ -6,7 +6,7 @@ You pick an event, choose your seats on a live map, and book them. The map updat
 
 The hard part is fairness under pressure. When a popular event opens, people all over the world may tap the same seat in the same moment, and only one of them can get it. This project is built around that promise: **no seat is ever sold twice.**
 
-> **Status:** planned, not built yet. Payment is not part of the first version.
+> **Status:** the first version is built. Prices are shown, but payment is not part of this version.
 
 ## How it works
 
@@ -137,7 +137,7 @@ Press `Ctrl+C` in each terminal to stop.
 
 | Folder or file | What it contains |
 |---|---|
-| [`ticket-apis/`](ticket-apis/README.md) | The backend: Go server, database changes, Redis scripts and load tests |
+| [`ticket-apis/`](ticket-apis/README.md) | The backend: Go server, database changes, Redis scripts and tests |
 | [`ticket-dash/`](ticket-dash/README.md) | The frontend: the React site where customers browse events and book seats |
 | [`Plan.md`](Plan.md) | The full build plan: decisions, database, API and build phases |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the AI that builds the project |
