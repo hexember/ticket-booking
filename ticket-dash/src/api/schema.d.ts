@@ -257,6 +257,10 @@ export interface components {
             section: string;
             row: string;
             number: number;
+            /** @description The name of the price group, such as VIP, Front row or General. */
+            price_group: string;
+            /** @description The price of this seat in US cents. In a booking, the price it was booked at. */
+            price_cents: number;
         };
         SeatWithStatus: components["schemas"]["Seat"] & {
             /** @enum {string} */
@@ -566,6 +570,8 @@ export interface operations {
                      *           "section": "",
                      *           "row": "B",
                      *           "number": 2,
+                     *           "price_group": "Front row",
+                     *           "price_cents": 5000,
                      *           "status": "free"
                      *         },
                      *         {
@@ -573,6 +579,8 @@ export interface operations {
                      *           "section": "",
                      *           "row": "B",
                      *           "number": 3,
+                     *           "price_group": "VIP",
+                     *           "price_cents": 10000,
                      *           "status": "held"
                      *         }
                      *       ]
@@ -925,13 +933,17 @@ export interface operations {
                      *               "id": "12",
                      *               "section": "",
                      *               "row": "B",
-                     *               "number": 2
+                     *               "number": 2,
+                     *               "price_group": "Front row",
+                     *               "price_cents": 5000
                      *             },
                      *             {
                      *               "id": "13",
                      *               "section": "",
                      *               "row": "B",
-                     *               "number": 3
+                     *               "number": 3,
+                     *               "price_group": "VIP",
+                     *               "price_cents": 10000
                      *             }
                      *           ]
                      *         }
@@ -999,13 +1011,17 @@ export interface operations {
                      *           "id": "12",
                      *           "section": "",
                      *           "row": "B",
-                     *           "number": 2
+                     *           "number": 2,
+                     *           "price_group": "Front row",
+                     *           "price_cents": 5000
                      *         },
                      *         {
                      *           "id": "13",
                      *           "section": "",
                      *           "row": "B",
-                     *           "number": 3
+                     *           "number": 3,
+                     *           "price_group": "VIP",
+                     *           "price_cents": 10000
                      *         }
                      *       ]
                      *     }
@@ -1040,13 +1056,17 @@ export interface operations {
                      *           "id": "12",
                      *           "section": "",
                      *           "row": "B",
-                     *           "number": 2
+                     *           "number": 2,
+                     *           "price_group": "Front row",
+                     *           "price_cents": 5000
                      *         },
                      *         {
                      *           "id": "13",
                      *           "section": "",
                      *           "row": "B",
-                     *           "number": 3
+                     *           "number": 3,
+                     *           "price_group": "VIP",
+                     *           "price_cents": 10000
                      *         }
                      *       ]
                      *     }

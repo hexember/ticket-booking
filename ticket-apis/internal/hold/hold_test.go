@@ -206,7 +206,7 @@ func TestBookedSeatsComeFromPostgres(t *testing.T) {
 		WITH u AS (INSERT INTO users (phone) VALUES ('+9779800000000') RETURNING id),
 		     b AS (INSERT INTO bookings (user_id, show_id, hold_id, idempotency_key)
 		           SELECT id, 1, gen_random_uuid(), gen_random_uuid() FROM u RETURNING id)
-		INSERT INTO booking_seats SELECT b.id, 1, $1, $2 FROM b`, f.show.LayoutID, f.layout.Seats[7].ID)
+		INSERT INTO booking_seats SELECT b.id, 1, $1, $2, 1000 FROM b`, f.show.LayoutID, f.layout.Seats[7].ID)
 	if err != nil {
 		t.Fatal(err)
 	}

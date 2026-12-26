@@ -11,3 +11,7 @@ export function seatName(seat: { section: string; row: string; number: number })
 }
 
 export const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', trailingZeroDisplay: 'stripIfInteger' })
+export const money = (cents: number) => dollars.format(cents / 100)
+export const totalPrice = (seats: { price_cents: number }[]) => money(seats.reduce((sum, s) => sum + s.price_cents, 0))

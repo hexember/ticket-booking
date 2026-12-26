@@ -2,6 +2,16 @@
 
 Choices the plan left open, in the order they came up. Each takes the simplest option.
 
+## Prices
+
+Suneel asked for these after the first version: VIP $100, Front row $50 and General $10.
+
+- **Prices belong to a layout,** so every show in that layout costs the same. This is the simplest way to store fixed prices.
+- **In the stadium, the VIP and Front row rule applies to each stand,** because each stand has its own first row.
+- **Seats that existed before prices start as General at $10,** and so do the seats of old bookings. `make seed` then moves the sample seats to their groups.
+- **Prices are shown, not charged.** Payment is still not part of this version.
+- **A booking uses the price in Postgres at that moment.** The page can show an old price for up to a minute after a change, because layouts are cached.
+
 ## Phase 1
 
 - **One program with subcommands.** `server`, `server migrate up|down` and later commands live in `cmd/server`, because section 4 lists only that folder under `cmd/`. The `make` commands call them.

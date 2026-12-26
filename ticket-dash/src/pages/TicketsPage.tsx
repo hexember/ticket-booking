@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { listBookings } from '../api/client'
 import { useAuth } from '../components/auth'
-import { capitalise, dayAndTime, seatName } from '../components/format'
+import { capitalise, dayAndTime, money, seatName, totalPrice } from '../components/format'
 import { LoginDialog } from '../components/LoginDialog'
 import { Status } from '../components/Status'
 import { useLoad } from '../components/useLoad'
@@ -48,9 +48,14 @@ function Tickets({ userId }: { userId: string }) {
               </p>
               <ul>
                 {seats.map((seat) => (
-                  <li key={seat.id}>{capitalise(seatName(seat))}</li>
+                  <li key={seat.id}>
+                    {capitalise(seatName(seat))} · {seat.price_group}, {money(seat.price_cents)}
+                  </li>
                 ))}
               </ul>
+              <p>
+                Total <strong>{totalPrice(seats)}</strong>
+              </p>
               <p className="soft">Booking number {id}</p>
             </li>
           ))}

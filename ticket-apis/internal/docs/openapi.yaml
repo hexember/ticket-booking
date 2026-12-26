@@ -130,8 +130,8 @@ paths:
                   starts_at: '2026-12-26T08:15:00Z'
                 seq: 41
                 seats:
-                  - { id: '12', section: '', row: B, number: 2, status: free }
-                  - { id: '13', section: '', row: B, number: 3, status: held }
+                  - { id: '12', section: '', row: B, number: 2, price_group: Front row, price_cents: 5000, status: free }
+                  - { id: '13', section: '', row: B, number: 3, price_group: VIP, price_cents: 10000, status: held }
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -365,8 +365,8 @@ paths:
                   layout_name: Screen 1
                   starts_at: '2026-12-26T08:15:00Z'
                 seats:
-                  - { id: '12', section: '', row: B, number: 2 }
-                  - { id: '13', section: '', row: B, number: 3 }
+                  - { id: '12', section: '', row: B, number: 2, price_group: Front row, price_cents: 5000 }
+                  - { id: '13', section: '', row: B, number: 3, price_group: VIP, price_cents: 10000 }
         '200':
           description: This hold was already booked. Here is that booking.
           content:
@@ -506,12 +506,16 @@ components:
         starts_at: { type: string, format: date-time }
     Seat:
       type: object
-      required: [id, section, row, number]
+      required: [id, section, row, number, price_group, price_cents]
       properties:
         id: { type: string }
         section: { type: string, description: Empty if the layout has no sections. }
         row: { type: string }
         number: { type: integer }
+        price_group: { type: string, description: 'The name of the price group, such as VIP, Front row or General.' }
+        price_cents:
+          type: integer
+          description: The price of this seat in US cents. In a booking, the price it was booked at.
     SeatWithStatus:
       allOf:
         - $ref: '#/components/schemas/Seat'

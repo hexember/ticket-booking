@@ -54,7 +54,11 @@ export function useSeatMap(showId: string) {
         dispatch({ type: 'socketOpened' }) // from here on, messages are queued
         load(signal, (map) => dispatch({ type: 'mapLoaded', map })).then(
           () => signal.aborted || live.healthy(),
-          () => signal.aborted || live.restart(),
+          (error: unknown) => {
+            if (signal.aborted) return
+            dispatch({ type: 'mapFailed', notice: messageOf(error) }) // shown only if there is no map yet
+            live.restart()
+          },
         )
       },
       // Without the socket the map can look old, but booking still works.

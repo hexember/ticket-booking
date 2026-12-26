@@ -16,6 +16,11 @@ type seedLayout struct {
 	rows, perRow      int
 }
 
+type seedPrice struct {
+	group string
+	cents int
+}
+
 type seedShow struct {
 	event, venue, layout string
 	hour                 int
@@ -34,6 +39,9 @@ var (
 		{"Himal Cinema", "Kathmandu", "Screen 2", []string{""}, 10, 10},
 		{"Valley Stadium", "Lalitpur", "Main bowl", []string{"North Stand", "South Stand", "East Stand", "West Stand"}, 5, 20},
 	}
+	// Which seat is in which group is decided below, where seats are made.
+	seedPrices = []seedPrice{{"VIP", 10000}, {"Front row", 5000}, {"General", 1000}}
+
 	everyDay  = []int{0, 1, 2, 3, 4, 5, 6}
 	seedShows = []seedShow{
 		{"The Last Monsoon", "Himal Cinema", "Screen 1", 14, everyDay},
@@ -73,14 +81,32 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, now time.Time) error {
 				ON CONFLICT DO NOTHING`, l.venue, l.name); err != nil {
 				return err
 			}
+			for _, p := range seedPrices {
+				if _, err := tx.Exec(ctx, `
+					INSERT INTO price_groups (layout_id, name, price_cents)
+					SELECT l.id, $3, $4 FROM layouts l JOIN venues v ON v.id = l.venue_id
+					WHERE v.name = $1 AND l.name = $2
+					ON CONFLICT DO NOTHING`, l.venue, l.name, p.group, p.cents); err != nil {
+					return err
+				}
+			}
+			// In each section, VIP is the middle 60% of the first two rows. The
+			// rest of the first three rows is Front row, and all others General.
+			// Sample seats that already exist move to their group.
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO seats (layout_id, section, row_label, number)
-				SELECT l.id, section, chr(64 + r), n
+				INSERT INTO seats (layout_id, section, row_label, number, price_group_id)
+				SELECT l.id, section, chr(64 + r), n, g.id
 				FROM layouts l JOIN venues v ON v.id = l.venue_id,
-				     unnest($3::text[]) section, generate_series(1, $4::int) r, generate_series(1, $5::int) n
-				WHERE v.name = $1 AND l.name = $2
+				     unnest($3::text[]) section, generate_series(1, $4::int) r, generate_series(1, $5::int) n,
+				     price_groups g
+				WHERE v.name = $1 AND l.name = $2 AND g.layout_id = l.id
+				  AND g.name = CASE
+				      WHEN r <= 2 AND n > $5::int * 0.2 AND n <= $5::int * 0.8 THEN 'VIP'
+				      WHEN r <= 3 THEN 'Front row'
+				      ELSE 'General' END
 				ORDER BY section, r, n
-				ON CONFLICT DO NOTHING`, l.venue, l.name, l.sections, l.rows, l.perRow); err != nil {
+				ON CONFLICT (layout_id, section, row_label, number)
+				DO UPDATE SET price_group_id = EXCLUDED.price_group_id`, l.venue, l.name, l.sections, l.rows, l.perRow); err != nil {
 				return err
 			}
 		}
