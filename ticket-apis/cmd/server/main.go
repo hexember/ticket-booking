@@ -4,6 +4,7 @@
 //	server migrate up|down   change the database schema
 //	server seed              add sample data
 //	server sms-test 98...    send one real SMS
+//	server loadtest N FILE   create N test users and save their cookies
 package main
 
 import (
@@ -61,6 +62,8 @@ func run(args []string) error {
 		return seedCommand(ctx, cfg)
 	case "sms-test":
 		return smsTestCommand(ctx, cfg, args[1:])
+	case "loadtest":
+		return loadTestCommand(ctx, cfg, args[1:])
 	}
 	return fmt.Errorf("unknown command %q", args[0])
 }

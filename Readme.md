@@ -6,7 +6,7 @@ You pick an event, choose your seats on a live map, and book them. The map updat
 
 The hard part is fairness under pressure. When a popular event opens, people all over the world may tap the same seat in the same moment, and only one of them can get it. This project is built around that promise: **no seat is ever sold twice.**
 
-> **Status:** planned, not built yet. Payment is not part of the first version.
+> **Status:** the first version is built. Payment is not part of it. See [`LOADTEST.md`](ticket-apis/LOADTEST.md) for how it behaves under load.
 
 ## How it works
 
