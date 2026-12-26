@@ -11,6 +11,7 @@ This is the build plan. `Readme.md` says what the project is and shows how the p
 | Layout | One seating arrangement in a venue | Screen 2 | Football layout |
 | Show | One event, in one layout, at one time | Friday 7 pm | Saturday 3 pm kick-off |
 | Seat | One numbered place in a layout | Row A, seat 12 | North Stand, row A, seat 12 |
+| Price group | Seats of one layout that cost the same | VIP, $100 | Front row, $50 |
 
 **Keep it general.** Use these words in tables, code, API paths and pages. Never write code that depends on the kind of event. `category` is only for labels and filters.
 
@@ -189,6 +190,12 @@ CREATE TABLE booking_seats (
 );
 ```
 
+### Prices
+
+Migration `000002` adds prices. Every seat belongs to one group in `price_groups`, which has a name and a price in US cents and belongs to a layout. `booking_seats` keeps the price each seat was booked at, so a later change never alters a ticket.
+
+In the sample data, in each section: the middle 60% of the first two rows is VIP at $100, the rest of the first three rows is Front row at $50, and every other seat is General at $10.
+
 ### Rules for using it
 
 - Create one `pgxpool` at startup with at most 20 connections per Go server.
@@ -271,12 +278,12 @@ All paths start with `/api/v1`. IDs are strings in JSON. Times are UTC in ISO 86
 | `POST /auth/logout` | Yes | Deletes the session. |
 | `GET /events?category=` | No | List of events. The category is optional. |
 | `GET /events/{id}/shows?city=&date=` | No | Venues and show times. The date is local to the venue. |
-| `GET /shows/{id}/seats` | No | Every seat with its section, row, number and status (free, held or booked) and `seq`. |
+| `GET /shows/{id}/seats` | No | Every seat with its section, row, number, price group, price and status (free, held or booked) and `seq`. |
 | `PUT /shows/{id}/hold` | Yes | `{seat_ids}`, the full list. Returns `hold_id`, `seat_ids`, `expires_at`, `server_time`. |
 | `GET /shows/{id}/hold` | Yes | My current hold, so a page reload can restore it. |
 | `DELETE /shows/{id}/hold` | Yes | Give the seats back now. |
 | `POST /bookings` | Yes | `{hold_id}` with an `Idempotency-Key` header (a UUID). |
-| `GET /bookings` | Yes | My tickets. |
+| `GET /bookings` | Yes | My tickets, each seat with the price it was booked at. |
 | `GET /shows/{id}/live` | Optional | The WebSocket. |
 
 For the release endpoint, write a short Lua script that deletes the caller’s own hold and publishes `released`, and refuses while `confirming` is set.

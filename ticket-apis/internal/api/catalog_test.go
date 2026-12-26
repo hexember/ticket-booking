@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"strconv"
 	"testing"
@@ -102,20 +103,36 @@ func TestShowDateIsLocalToVenue(t *testing.T) {
 
 func TestSeatMap(t *testing.T) {
 	s := New(testDeps(t))
-	for category, want := range map[string]struct{ seats, sections int }{
-		"film":  {100, 1},
-		"sport": {400, 4},
+	for category, want := range map[string]struct{ seats, sections, perRow, side, vip, front int }{
+		"film":  {100, 1, 10, 2, 12, 18},
+		"sport": {400, 4, 20, 4, 96, 144},
 	} {
 		m := decode[seatMap](t, get(s, "/api/v1/shows/"+firstShow(t, s, category)+"/seats"), 200)
 		sections := map[string]int{}
+		prices := map[string]int{}
 		for _, seat := range m.Seats {
 			sections[seat.Section]++
+			group := fmt.Sprint(seat.PriceGroup, " ", seat.PriceCents)
+			prices[group]++
+			// The middle 60% of the first two rows, then the rest of the first three.
+			wantGroup := "General 1000"
+			if row := seat.Row; (row == "A" || row == "B") && seat.Number > want.side && seat.Number <= want.perRow-want.side {
+				wantGroup = "VIP 10000"
+			} else if row <= "C" {
+				wantGroup = "Front row 5000"
+			}
+			if group != wantGroup {
+				t.Errorf("%s: row %s seat %d is %s, want %s", category, seat.Row, seat.Number, group, wantGroup)
+			}
 			if seat.Status != "free" {
 				t.Errorf("seat %d is %s", seat.ID, seat.Status)
 			}
 		}
 		if len(m.Seats) != want.seats || len(sections) != want.sections {
 			t.Errorf("%s: %d seats in %d sections, want %d in %d", category, len(m.Seats), len(sections), want.seats, want.sections)
+		}
+		if prices["VIP 10000"] != want.vip || prices["Front row 5000"] != want.front {
+			t.Errorf("%s: seats by price: %v", category, prices)
 		}
 		for name, n := range sections {
 			if n != 100 {

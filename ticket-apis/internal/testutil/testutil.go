@@ -50,7 +50,7 @@ func Setup(t testing.TB) Env {
 	if err := migrations.Up(databaseURL); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `TRUNCATE users, events, venues, layouts, seats, shows, bookings, booking_seats RESTART IDENTITY`); err != nil {
+	if _, err := pool.Exec(ctx, `TRUNCATE users, events, venues, layouts, price_groups, seats, shows, bookings, booking_seats RESTART IDENTITY`); err != nil {
 		t.Fatal(err)
 	}
 	if err := catalog.Seed(ctx, pool, time.Now()); err != nil {

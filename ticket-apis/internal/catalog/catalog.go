@@ -48,6 +48,9 @@ type Seat struct {
 	Section string `json:"section"`
 	Row     string `json:"row"`
 	Number  int    `json:"number"`
+
+	PriceGroup string `json:"price_group"`
+	PriceCents int    `json:"price_cents"` // US cents
 }
 
 // Layout is every seat of one layout, in the order a page shows them.
@@ -184,8 +187,10 @@ func (c *Catalog) loadShow(ctx context.Context, id int64) (Show, error) {
 func (c *Catalog) loadLayout(ctx context.Context, id int64) (*Layout, error) {
 	// Rows sort A, B ... Z, AA, so shorter labels come first.
 	rows, err := c.pool.Query(ctx, `
-		SELECT id, section, row_label, number FROM seats WHERE layout_id = $1
-		ORDER BY section, length(row_label), row_label, number`, id)
+		SELECT s.id, s.section, s.row_label, s.number, g.name, g.price_cents
+		FROM seats s JOIN price_groups g ON g.id = s.price_group_id
+		WHERE s.layout_id = $1
+		ORDER BY s.section, length(s.row_label), s.row_label, s.number`, id)
 	if err != nil {
 		return nil, err
 	}

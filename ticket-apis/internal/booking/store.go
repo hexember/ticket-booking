@@ -30,6 +30,7 @@ type record struct {
 	Key       string
 	CreatedAt time.Time
 	SeatIDs   []int64
+	Prices    []int // US cents, in the order of SeatIDs
 }
 
 // insert writes the booking and its seats in one transaction. This is the
@@ -46,10 +47,16 @@ func (s *Service) insert(ctx context.Context, userID, showID, layoutID int64, ho
 			return err
 		}
 		// In order of seat_id, so two bookings can never deadlock.
-		_, err = tx.Exec(ctx, `
-			INSERT INTO booking_seats (booking_id, show_id, layout_id, seat_id)
-			SELECT $1, $2, $3, seat_id FROM unnest($4::bigint[]) AS seat_id ORDER BY seat_id`,
+		// Each seat keeps the price it was booked at.
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO booking_seats (booking_id, show_id, layout_id, seat_id, price_cents)
+			SELECT $1, $2, $3, s.id, g.price_cents
+			FROM seats s JOIN price_groups g ON g.id = s.price_group_id
+			WHERE s.id = ANY ($4) AND s.layout_id = $3 ORDER BY s.id`,
 			id, showID, layoutID, seatIDs)
+		if err == nil && tag.RowsAffected() != int64(len(seatIDs)) {
+			return errors.New("a held seat is not in the layout")
+		}
 		return err
 	})
 	var pg *pgconn.PgError
@@ -71,7 +78,8 @@ func (s *Service) insert(ctx context.Context, userID, showID, layoutID int64, ho
 
 const selectRecord = `
 	SELECT b.id, b.show_id, b.hold_id::text, b.idempotency_key::text, b.created_at,
-	       ARRAY(SELECT seat_id FROM booking_seats WHERE booking_id = b.id ORDER BY seat_id)
+	       ARRAY(SELECT seat_id FROM booking_seats WHERE booking_id = b.id ORDER BY seat_id),
+	       ARRAY(SELECT price_cents FROM booking_seats WHERE booking_id = b.id ORDER BY seat_id)
 	FROM bookings b `
 
 func (s *Service) query(ctx context.Context, where string, args ...any) ([]record, error) {

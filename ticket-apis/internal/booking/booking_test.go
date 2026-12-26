@@ -373,3 +373,30 @@ func TestSweeperFreesAFailedConfirm(t *testing.T) {
 		t.Fatalf("status = %+v", st)
 	}
 }
+
+// A ticket keeps the price it was booked at.
+func TestLaterPriceChangeLeavesTicketsAlone(t *testing.T) {
+	f := setup(t, 1)
+	h := f.mustHold(t, 1, f.seat(0), f.seat(2), f.seat(99)) // A1, A3 and J10
+	if _, _, err := f.Confirm(t.Context(), 1, h.ID, uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(t.Context(), `UPDATE price_groups SET price_cents = price_cents * 2`); err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := newFixture(t.Context(), f.env) // with nothing cached
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fresh.layout.Seats[0].PriceCents; got != 10000 {
+		t.Fatalf("the new price is %d, want 10000", got)
+	}
+	list, err := fresh.List(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seats := list[0].Seats
+	if seats[0].PriceCents != 5000 || seats[1].PriceCents != 10000 || seats[2].PriceCents != 1000 || seats[1].PriceGroup != "VIP" {
+		t.Fatalf("ticket: %+v", seats)
+	}
+}

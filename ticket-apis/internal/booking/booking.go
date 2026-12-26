@@ -170,11 +170,12 @@ func (s *Service) view(ctx context.Context, rec record) (Booking, error) {
 		return Booking{}, err
 	}
 	b := Booking{ID: rec.ID, HoldID: rec.HoldID, CreatedAt: rec.CreatedAt.UTC(), Show: show}
-	for _, id := range rec.SeatIDs {
+	for i, id := range rec.SeatIDs {
 		seat, ok := layout.Seat(strconv.FormatInt(id, 10))
 		if !ok {
 			return Booking{}, fmt.Errorf("booking %d: seat %d is not in its layout", rec.ID, id)
 		}
+		seat.PriceCents = rec.Prices[i]
 		b.Seats = append(b.Seats, seat)
 	}
 	return b, nil

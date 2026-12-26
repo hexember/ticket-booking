@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useAuth } from '../components/auth'
 import { Countdown } from '../components/Countdown'
-import { capitalise, dayAndTime, seatName } from '../components/format'
+import { capitalise, dayAndTime, money, seatName, totalPrice } from '../components/format'
 import { LoginDialog } from '../components/LoginDialog'
 import { SeatMap } from '../seatmap/SeatMap'
 import { useSeatMap } from '../seatmap/useSeatMap'
@@ -59,11 +59,22 @@ function Show({ id }: { id: string }) {
         {chosen.length === 0 ? (
           <p className="soft">Tap up to 6 seats.</p>
         ) : (
-          <ul>
-            {chosen.map((seat) => (
-              <li key={seat.id}>{capitalise(seatName(seat))}</li>
-            ))}
-          </ul>
+          <>
+            <ul>
+              {chosen.map((seat) => (
+                <li key={seat.id}>
+                  {capitalise(seatName(seat))}
+                  <br />
+                  <span className="soft">
+                    {seat.price_group}, {money(seat.price_cents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p>
+              Total <strong>{totalPrice(chosen)}</strong>
+            </p>
+          </>
         )}
         {user === null && chosen.length > 0 && !loginOpen && (
           <button className="primary" onClick={() => setLoginOpen(true)}>

@@ -11,7 +11,7 @@ function map(seq: number, taken: Record<string, 'held' | 'booked'> = {}): SeatMa
       id: '1', event_id: '1', event_title: 'E', venue_id: '1', venue_name: 'V',
       city: 'C', timezone: 'Asia/Kathmandu', layout_name: 'L', starts_at: '2026-12-26T08:15:00Z',
     },
-    seats: ids.map((id, i) => ({ id, section: '', row: 'A', number: i + 1, status: taken[id] ?? 'free' })),
+    seats: ids.map((id, i) => ({ id, section: '', row: 'A', number: i + 1, price_group: 'General', price_cents: 1000, status: taken[id] ?? 'free' })),
   }
 }
 
