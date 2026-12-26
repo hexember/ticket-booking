@@ -8,7 +8,8 @@ import (
 
 // Codes from section 8 of the plan, then two it does not list (DECISIONS.md).
 const (
-	codeTryAgain = "try_again"
+	codeInvalidRequest = "invalid_request"
+	codeTryAgain       = "try_again"
 
 	codeNotFound = "not_found"
 	codeInternal = "internal_error"

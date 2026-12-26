@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/testutil"
 )
@@ -23,6 +24,7 @@ func testDeps(t *testing.T) Deps {
 	return Deps{
 		Pool:        env.Pool,
 		Redis:       env.Redis,
+		Catalog:     catalog.New(env.Pool),
 		Log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Development: true,
 	}

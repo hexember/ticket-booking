@@ -10,13 +10,17 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+
+	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
+	"github.com/hexember/ticket-booking/ticket-apis/migrations"
 )
 
-// Env is a clean test database and a clean Redis database.
+// Env is a test database holding only the seed data, and an empty Redis database.
 type Env struct {
-	Pool   *pgxpool.Pool
-	Redis  *redis.Client
-	Prefix string
+	DatabaseURL string
+	Pool        *pgxpool.Pool
+	Redis       *redis.Client
+	Prefix      string
 }
 
 // Setup refuses to run against anything but the test databases, because it
@@ -26,7 +30,8 @@ func Setup(t testing.TB) Env {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	pc, err := pgxpool.ParseConfig(need(t, "TEST_DATABASE_URL"))
+	databaseURL := need(t, "TEST_DATABASE_URL")
+	pc, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		t.Fatal("TEST_DATABASE_URL cannot be parsed")
 	}
@@ -40,6 +45,15 @@ func Setup(t testing.TB) Env {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+	if err := migrations.Up(databaseURL); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `TRUNCATE users, events, venues, layouts, seats, shows, bookings, booking_seats RESTART IDENTITY`); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.Seed(ctx, pool, time.Now()); err != nil {
+		t.Fatal(err)
+	}
 
 	opt, err := redis.ParseURL(need(t, "TEST_REDIS_URL"))
 	if err != nil {
@@ -55,7 +69,7 @@ func Setup(t testing.TB) Env {
 	if err := rdb.FlushDB(ctx).Err(); err != nil {
 		t.Fatal(err)
 	}
-	return Env{Pool: pool, Redis: rdb, Prefix: need(t, "TEST_REDIS_PREFIX")}
+	return Env{DatabaseURL: databaseURL, Pool: pool, Redis: rdb, Prefix: need(t, "TEST_REDIS_PREFIX")}
 }
 
 func need(t testing.TB, name string) string {

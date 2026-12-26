@@ -2,6 +2,7 @@
 //
 //	server                   run the HTTP server
 //	server migrate up|down   change the database schema
+//	server seed              add sample data
 package main
 
 import (
@@ -20,6 +21,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/hexember/ticket-booking/ticket-apis/internal/api"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 )
 
 const (
@@ -49,6 +51,8 @@ func run(args []string) error {
 	switch args[0] {
 	case "migrate":
 		return migrateCommand(cfg, args[1:])
+	case "seed":
+		return seedCommand(ctx, cfg)
 	}
 	return fmt.Errorf("unknown command %q", args[0])
 }
@@ -87,6 +91,7 @@ func serve(ctx context.Context, cfg config, log *slog.Logger) error {
 		Handler: api.New(api.Deps{
 			Pool:        pool,
 			Redis:       rdb,
+			Catalog:     catalog.New(pool),
 			Log:         log,
 			Development: cfg.development(),
 		}),
