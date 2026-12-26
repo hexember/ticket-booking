@@ -3,6 +3,7 @@
 //	server                   run the HTTP server
 //	server migrate up|down   change the database schema
 //	server seed              add sample data
+//	server sms-test 98...    send one real SMS
 package main
 
 import (
@@ -21,6 +22,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/hexember/ticket-booking/ticket-apis/internal/api"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 )
 
@@ -53,6 +55,8 @@ func run(args []string) error {
 		return migrateCommand(cfg, args[1:])
 	case "seed":
 		return seedCommand(ctx, cfg)
+	case "sms-test":
+		return smsTestCommand(ctx, cfg, args[1:])
 	}
 	return fmt.Errorf("unknown command %q", args[0])
 }
@@ -87,13 +91,23 @@ func serve(ctx context.Context, cfg config, log *slog.Logger) error {
 	}
 	defer rdb.Close()
 
+	var sms auth.SMSSender = auth.ConsoleSender{Log: log}
+	if cfg.SMSProvider == "aakash" {
+		sms = auth.NewAakashSender(cfg.AakashURL, cfg.AakashToken)
+	}
+
 	srv := &http.Server{
 		Handler: api.New(api.Deps{
-			Pool:        pool,
-			Redis:       rdb,
-			Catalog:     catalog.New(pool),
-			Log:         log,
-			Development: cfg.development(),
+			Pool:           pool,
+			Redis:          rdb,
+			RedisPrefix:    cfg.RedisPrefix,
+			Auth:           auth.New(pool, rdb, cfg.RedisPrefix, cfg.OTPHMACKey, sms),
+			Limits:         cfg.Limits,
+			AllowedOrigins: cfg.AllowedOrigins,
+			TrustedProxies: cfg.TrustedProxies,
+			Catalog:        catalog.New(pool),
+			Log:            log,
+			Development:    cfg.development(),
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

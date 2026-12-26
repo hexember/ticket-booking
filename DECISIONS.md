@@ -18,3 +18,13 @@ Choices the plan left open, in the order they came up. Each takes the simplest o
 - **The seat map carries the show's details** (event, venue, layout and time), so a page can be drawn from one answer.
 - **The seed starts tomorrow**, in the venue's own time zone, so all seven days are always bookable. Running it again adds only what is missing. It refuses to run in production.
 - **Unknown IDs are never cached**, so a new show can be opened at once if someone has its address.
+
+## Phase 3
+
+- **`OTP_HMAC_KEY` is a new setting.** An HMAC needs a secret, and a 6-digit code without one could be found by trying all million. Every Go server must share it. Production refuses the example value.
+- **`TRUSTED_PROXIES` and `LIMIT_...` are new, optional settings** for our own load balancers and the rate limits.
+- **Phone numbers must arrive as `+97798XXXXXXXX`.** The server does not guess a missing country code.
+- **A wrong or expired code is 400 `invalid_request`,** with the same message for both.
+- **A request from another site is 403 `origin_not_allowed`.** The plan says to refuse it but gives no status. A missing `Origin` is refused too.
+- **`/auth/me`, `/auth/logout` and other reads count towards the browsing limit.**
+- **The Aakash documentation site refuses automated reads,** so the client follows section 9 of the plan. It accepts any shape inside `data.valid` that contains the number. `make sms-test` is the first real check.

@@ -34,7 +34,7 @@ type seatMap struct {
 	Seats []seatStatus `json:"seats"`
 }
 
-func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
+func (s *Server) listEvents(w http.ResponseWriter, r *http.Request, _ int64) {
 	events, err := s.Catalog.Events(r.Context(), r.URL.Query().Get("category"))
 	if err != nil {
 		s.unavailable(w, r, err)
@@ -43,7 +43,7 @@ func (s *Server) listEvents(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"events": events})
 }
 
-func (s *Server) listEventShows(w http.ResponseWriter, r *http.Request) {
+func (s *Server) listEventShows(w http.ResponseWriter, r *http.Request, _ int64) {
 	id, ok := pathID(w, r)
 	if !ok {
 		return
@@ -77,7 +77,7 @@ func (s *Server) listEventShows(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"venues": venues})
 }
 
-func (s *Server) getSeats(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getSeats(w http.ResponseWriter, r *http.Request, _ int64) {
 	show, layout, ok := s.showAndLayout(w, r)
 	if !ok {
 		return
