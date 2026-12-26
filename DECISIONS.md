@@ -28,3 +28,12 @@ Choices the plan left open, in the order they came up. Each takes the simplest o
 - **A request from another site is 403 `origin_not_allowed`.** The plan says to refuse it but gives no status. A missing `Origin` is refused too.
 - **`/auth/me`, `/auth/logout` and other reads count towards the browsing limit.**
 - **The Aakash documentation site refuses automated reads,** so the client follows section 9 of the plan. It accepts any shape inside `data.valid` that contains the number. `make sms-test` is the first real check.
+
+## Phase 4
+
+- **No hold is 404 `not_found`** on `GET /shows/{id}/hold`. Releasing when you hold nothing is a plain 204.
+- **A show that has started cannot be held.** It answers 400 `invalid_request`.
+- **`booked:<show>` always contains the entry `-`.** Without it an empty list would not exist in Redis, and the first booking would create it with no expiry. No seat has that ID.
+- **Shows more than a day old get a one-minute expiry** for their booked list, so their seat map still opens.
+- **`server_time` comes from the Redis clock,** the same clock that set `expires_at`.
+- **When a show is missing from Redis,** requests on one Go server share a single Postgres query.

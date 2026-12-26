@@ -15,6 +15,7 @@ import (
 	"github.com/hexember/ticket-booking/ticket-apis/internal/auth"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/catalog"
 	"github.com/hexember/ticket-booking/ticket-apis/internal/docs"
+	"github.com/hexember/ticket-booking/ticket-apis/internal/hold"
 )
 
 const readTimeout = time.Second
@@ -27,6 +28,7 @@ type Deps struct {
 	Log         *slog.Logger
 	RedisPrefix string
 	Auth        *auth.Service
+	Holds       *hold.Service
 	Limits      Limits
 	Development bool
 	// AllowedOrigins are the sites whose pages may change things here.
@@ -76,6 +78,10 @@ func (s *Server) routes() []route {
 		{"POST", "/api/v1/auth/otp/verify", s.verifyCode},
 		{"GET", "/api/v1/auth/me", s.loggedIn("browse", s.Limits.Browse, s.me)},
 		{"POST", "/api/v1/auth/logout", s.loggedIn("browse", s.Limits.Browse, s.logout)},
+
+		{"PUT", "/api/v1/shows/{id}/hold", s.loggedIn("hold", s.Limits.Hold, s.putHold)},
+		{"GET", "/api/v1/shows/{id}/hold", s.loggedIn("browse", s.Limits.Browse, s.getHold)},
+		{"DELETE", "/api/v1/shows/{id}/hold", s.loggedIn("hold", s.Limits.Hold, s.deleteHold)},
 	}
 }
 
